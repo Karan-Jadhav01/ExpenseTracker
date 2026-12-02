@@ -11,6 +11,12 @@ No framework, no build step and no custom backend.
 
 ---
 
+## Live demo
+
+**[Open Finora on GitHub Pages](https://karan-jadhav01.github.io/ExpenseTracker/)**
+
+> Add `https://karan-jadhav01.github.io/ExpenseTracker/` to your Supabase Auth redirect URLs when using the hosted version.
+
 ## Overview
 
 Finora helps users understand where their money goes. Each account has its own private expenses, income records, categories and profile, protected by Supabase Row Level Security.
