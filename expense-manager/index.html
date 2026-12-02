@@ -21,7 +21,7 @@
 </head>
 <body>
   <!-- ===================== Authentication screen ===================== -->
-  <div class="auth-screen" id="authScreen">
+  <div class="auth-screen" id="authScreen" hidden>
     <button class="icon-btn auth-theme-toggle js-theme-toggle" type="button" title="Switch to dark mode" aria-label="Switch to dark mode">
       <span class="icon" data-icon="moon" aria-hidden="true"></span>
     </button>
@@ -643,8 +643,9 @@
     </div>
   </div>
 
-  <!-- Full-screen loading state for authentication and database reads -->
-  <div class="loading-overlay" id="loadingOverlay" hidden>
+  <!-- Full-screen loading state for authentication and database reads.
+       Visible by default so the auth screen never flashes during boot. -->
+  <div class="loading-overlay" id="loadingOverlay">
     <div class="loading-card">
       <span class="spinner" aria-hidden="true"></span>
       <p id="loadingText">Loading…</p>

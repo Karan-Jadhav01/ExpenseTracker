@@ -61,6 +61,8 @@
     const authScreen = document.getElementById("authScreen");
     if (appShell) appShell.hidden = true;
     if (authScreen) authScreen.hidden = false;
+    /* The auth screen is only ever shown once session checks are finished. */
+    if (App.UI) App.UI.setLoading(false);
 
     const tabs = document.getElementById("authTabs");
     if (tabs) tabs.hidden = mode === "forgot" || mode === "reset";

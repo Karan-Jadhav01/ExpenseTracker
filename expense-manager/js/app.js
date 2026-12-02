@@ -344,7 +344,10 @@
 
     /* Auth.init() checks the Supabase session and only then loads user data. */
     if (App.Auth) App.Auth.init();
-    else setView(location.hash.replace("#", "") || "dashboard", false);
+    else {
+      setLoading(false);
+      setView(location.hash.replace("#", "") || "dashboard", false);
+    }
   }
 
   App.UI = {
