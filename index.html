@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hover — Starter Template</title>
+  <meta name="description" content="A minimal starter template with smooth CSS hover animations." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-glow" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="#">hover<span>.</span></a>
+
+      <nav class="nav" aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#docs">Docs</a>
+      </nav>
+
+      <a class="btn btn-primary" href="#get-started">Get started</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero container">
+      <p class="eyebrow">Starter template</p>
+      <h1>Small details,<br /><em>felt</em> on every hover.</h1>
+      <p class="lede">
+        A clean, dependency-free starting point. Swap the copy, drop in your
+        content, and the motion is already handled.
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#features">Explore features</a>
+        <a class="btn btn-ghost" href="#docs">Read the docs</a>
+      </div>
+    </section>
+
+    <section id="features" class="container section">
+      <div class="section-head">
+        <h2>Built-in interactions</h2>
+        <p>Hover anything below — every effect is pure CSS.</p>
+      </div>
+
+      <div class="card-grid">
+        <article class="card" data-spotlight>
+          <div class="card-icon" aria-hidden="true">◈</div>
+          <h3>Spotlight cards</h3>
+          <p>A soft radial highlight follows the pointer across each card surface.</p>
+          <span class="card-link">Learn more <span aria-hidden="true">→</span></span>
+        </article>
+
+        <article class="card" data-spotlight>
+          <div class="card-icon" aria-hidden="true">◐</div>
+          <h3>Lift &amp; shadow</h3>
+          <p>Cards ease upward with a deeper shadow so the interface feels tactile.</p>
+          <span class="card-link">Learn more <span aria-hidden="true">→</span></span>
+        </article>
+
+        <article class="card" data-spotlight>
+          <div class="card-icon" aria-hidden="true">✦</div>
+          <h3>Motion with care</h3>
+          <p>All animation is disabled automatically for reduced-motion visitors.</p>
+          <span class="card-link">Learn more <span aria-hidden="true">→</span></span>
+        </article>
+      </div>
+    </section>
+
+    <section id="gallery" class="container section">
+      <div class="section-head">
+        <h2>Gallery</h2>
+        <p>Images scale gently and reveal a caption on hover.</p>
+      </div>
+
+      <div class="gallery">
+        <a class="tile tile-a" href="#gallery" aria-label="Open project one">
+          <span class="tile-caption">Aurora</span>
+        </a>
+        <a class="tile tile-b" href="#gallery" aria-label="Open project two">
+          <span class="tile-caption">Ember</span>
+        </a>
+        <a class="tile tile-c" href="#gallery" aria-label="Open project three">
+          <span class="tile-caption">Tide</span>
+        </a>
+      </div>
+    </section>
+
+    <section id="get-started" class="container">
+      <div class="cta">
+        <h2>Ready when you are.</h2>
+        <p>One HTML file, one stylesheet, a few lines of JavaScript.</p>
+        <a class="btn btn-primary" href="#" id="start-btn">Start building</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© <span id="year">2026</span> Hover Template</span>
+      <span>Made with plain HTML, CSS &amp; JS</span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

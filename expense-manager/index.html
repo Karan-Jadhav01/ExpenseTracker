@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A secure multi-user expense manager built with HTML, CSS, vanilla JavaScript and Supabase." />
+  <title>Finora — Personal Expense Manager</title>
+  <script>
+    /* Apply the saved/system theme before CSS loads to avoid a light flash. */
+    (function () {
+      try {
+        var saved = window.localStorage.getItem("finora.theme.v1");
+        var theme = saved === "light" || saved === "dark"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (error) { /* storage or matchMedia unavailable; CSS defaults to light */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- ===================== Authentication screen ===================== -->
+  <div class="auth-screen" id="authScreen">
+    <button class="icon-btn auth-theme-toggle js-theme-toggle" type="button" title="Switch to dark mode" aria-label="Switch to dark mode">
+      <span class="icon" data-icon="moon" aria-hidden="true"></span>
+    </button>
+    <main class="auth-layout">
+      <section class="auth-intro">
+        <div class="brand brand-auth">
+          <span class="brand-mark" data-icon="wallet" aria-hidden="true"></span>
+          <span class="brand-name">finora<span>.</span></span>
+        </div>
+        <h2>Know where your money goes.</h2>
+        <p>Track expenses, record income and understand your habits — securely, from any device.</p>
+        <ul class="auth-points">
+          <li><span class="icon" data-icon="shield" aria-hidden="true"></span> Private by design — row-level security protects your data</li>
+          <li><span class="icon" data-icon="chart" aria-hidden="true"></span> Live dashboards and custom date-range reports</li>
+          <li><span class="icon" data-icon="refresh" aria-hidden="true"></span> Your session and records are restored after a refresh</li>
+        </ul>
+      </section>
+
+      <section class="auth-card" aria-label="Account access">
+        <div class="auth-tabs" id="authTabs">
+          <button class="auth-tab is-active" type="button" data-auth-tab="login">Sign in</button>
+          <button class="auth-tab" type="button" data-auth-tab="register">Create account</button>
+        </div>
+
+        <div class="setup-notice" id="authSetupNotice" hidden>
+          <span class="icon" data-icon="alert" aria-hidden="true"></span>
+          <div>
+            <strong>Supabase is not configured yet</strong>
+            <p>Add your project URL and anon key to <code>js/config.js</code>, then run <code>supabase/schema.sql</code> in the SQL Editor. See <code>SUPABASE_SETUP.md</code>.</p>
+          </div>
+        </div>
+
+        <!-- Login -->
+        <form class="auth-form" id="loginForm" novalidate>
+          <h1>Welcome back</h1>
+          <p class="auth-lede">Sign in to continue to your dashboard.</p>
+          <p class="auth-message" id="loginMessage" role="alert" hidden></p>
+          <label class="form-field">
+            <span>Email address</span>
+            <input type="email" id="loginEmail" name="email" autocomplete="email" placeholder="you@example.com" required />
+            <small class="field-error" data-error-for="loginEmail"></small>
+          </label>
+          <label class="form-field">
+            <span>Password</span>
+            <input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Your password" required />
+            <small class="field-error" data-error-for="loginPassword"></small>
+          </label>
+          <button class="link-btn auth-forgot" type="button" data-auth-tab="forgot">Forgot password?</button>
+          <button class="btn btn-primary auth-submit" type="submit">Sign in</button>
+          <p class="auth-note">Your session is remembered securely on this device until you sign out.</p>
+        </form>
+
+        <!-- Register -->
+        <form class="auth-form" id="registerForm" novalidate hidden>
+          <h1>Create your account</h1>
+          <p class="auth-lede">Start tracking your finances in a few seconds.</p>
+          <p class="auth-message" id="registerMessage" role="alert" hidden></p>
+          <label class="form-field">
+            <span>Full name</span>
+            <input type="text" id="registerName" name="fullName" autocomplete="name" maxlength="60" placeholder="Alex Morgan" required />
+            <small class="field-error" data-error-for="registerName"></small>
+          </label>
+          <label class="form-field">
+            <span>Email address</span>
+            <input type="email" id="registerEmail" name="email" autocomplete="email" placeholder="you@example.com" required />
+            <small class="field-error" data-error-for="registerEmail"></small>
+          </label>
+          <label class="form-field">
+            <span>Password</span>
+            <input type="password" id="registerPassword" name="password" autocomplete="new-password" placeholder="At least 8 characters" required />
+            <small class="field-error" data-error-for="registerPassword"></small>
+          </label>
+          <label class="form-field">
+            <span>Confirm password</span>
+            <input type="password" id="registerConfirm" name="confirmPassword" autocomplete="new-password" placeholder="Repeat your password" required />
+            <small class="field-error" data-error-for="registerConfirm"></small>
+          </label>
+          <button class="btn btn-primary auth-submit" type="submit">Create account</button>
+          <p class="auth-note">Already have an account? <button class="inline-link" type="button" data-auth-tab="login">Sign in</button></p>
+        </form>
+
+        <!-- Forgot password -->
+        <form class="auth-form" id="forgotForm" novalidate hidden>
+          <h1>Reset your password</h1>
+          <p class="auth-lede">We'll email you a secure link to choose a new password.</p>
+          <p class="auth-message" id="forgotMessage" role="alert" hidden></p>
+          <label class="form-field">
+            <span>Email address</span>
+            <input type="email" id="forgotEmail" name="email" autocomplete="email" placeholder="you@example.com" required />
+            <small class="field-error" data-error-for="forgotEmail"></small>
+          </label>
+          <button class="btn btn-primary auth-submit" type="submit">Send reset link</button>
+          <p class="auth-note"><button class="inline-link" type="button" data-auth-tab="login">← Back to sign in</button></p>
+        </form>
+
+        <!-- New password (opened from the emailed link) -->
+        <form class="auth-form" id="resetForm" novalidate hidden>
+          <h1>Choose a new password</h1>
+          <p class="auth-lede">Enter a new password for your account.</p>
+          <p class="auth-message" id="resetMessage" role="alert" hidden></p>
+          <label class="form-field">
+            <span>New password</span>
+            <input type="password" id="resetPassword" name="password" autocomplete="new-password" placeholder="At least 8 characters" required />
+            <small class="field-error" data-error-for="resetPassword"></small>
+          </label>
+          <label class="form-field">
+            <span>Confirm password</span>
+            <input type="password" id="resetConfirm" name="confirmPassword" autocomplete="new-password" placeholder="Repeat your password" required />
+            <small class="field-error" data-error-for="resetConfirm"></small>
+          </label>
+          <button class="btn btn-primary auth-submit" type="submit">Update password</button>
+          <p class="auth-note"><button class="inline-link" type="button" data-auth-tab="login">Back to sign in</button></p>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="app-shell" id="appShell" hidden>
+
+    <!-- ===================== Sidebar ===================== -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <span class="brand-mark" data-icon="wallet" aria-hidden="true"></span>
+        <span class="brand-name">finora<span>.</span></span>
+      </div>
+
+      <nav class="side-nav">
+        <p class="nav-caption">Workspace</p>
+        <button class="nav-item is-active" type="button" data-nav="dashboard">
+          <span class="icon" data-icon="dashboard" aria-hidden="true"></span><span>Dashboard</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="expenses">
+          <span class="icon" data-icon="receipt" aria-hidden="true"></span><span>Expenses</span>
+          <span class="nav-count" id="navExpenseCount">0</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="income">
+          <span class="icon" data-icon="trending-up" aria-hidden="true"></span><span>Income</span>
+          <span class="nav-count" id="navIncomeCount">0</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="categories">
+          <span class="icon" data-icon="grid" aria-hidden="true"></span><span>Categories</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="reports">
+          <span class="icon" data-icon="chart" aria-hidden="true"></span><span>Reports</span>
+        </button>
+        <p class="nav-caption">Account</p>
+        <button class="nav-item" type="button" data-nav="profile">
+          <span class="icon" data-icon="user" aria-hidden="true"></span><span>Profile</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="local-badge">
+          <span class="icon" data-icon="shield" aria-hidden="true"></span>
+          <div>
+            <strong>Secure &amp; private</strong>
+            <span>Your records are protected by Supabase RLS.</span>
+          </div>
+        </div>
+        <button class="nav-item nav-item-quiet" type="button" id="resetDataBtn">
+          <span class="icon" data-icon="refresh" aria-hidden="true"></span><span>Reset all data</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" hidden></div>
+
+    <!-- ===================== Main ===================== -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-label="Open navigation" aria-expanded="false">
+          <span class="icon" data-icon="menu" aria-hidden="true"></span>
+        </button>
+        <div class="page-heading">
+          <h1 id="pageTitle">Dashboard</h1>
+          <p id="pageSubtitle">A clear view of where your money goes.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn js-theme-toggle" type="button" id="themeToggle" title="Switch to dark mode" aria-label="Switch to dark mode">
+            <span class="icon" data-icon="moon" aria-hidden="true"></span>
+          </button>
+          <button class="btn btn-ghost" type="button" id="quickAddIncome">
+            <span class="icon" data-icon="plus" aria-hidden="true"></span><span>Add income</span>
+          </button>
+          <button class="btn btn-primary" type="button" id="quickAddExpense">
+            <span class="icon" data-icon="plus" aria-hidden="true"></span><span>Add expense</span>
+          </button>
+          <div class="user-chip" id="userChip" hidden>
+            <button class="user-chip-main" type="button" id="userChipBtn" aria-label="Open your profile">
+              <span class="user-avatar" id="userInitials">?</span>
+              <img class="user-avatar user-avatar-img" id="userAvatarImg" alt="" hidden />
+              <span class="user-meta">
+                <strong id="userDisplayName">Signed in</strong>
+                <small id="userEmail"></small>
+              </span>
+            </button>
+            <button class="icon-btn icon-btn-sm" type="button" id="logoutBtn" title="Sign out" aria-label="Sign out">
+              <span class="icon" data-icon="logout" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+
+        <!-- ---------- Dashboard ---------- -->
+        <section class="view is-active" id="view-dashboard" aria-labelledby="pageTitle">
+          <div class="stats-grid">
+            <article class="stat-card stat-balance">
+              <div class="stat-top">
+                <span class="stat-icon"><span class="icon" data-icon="scale" aria-hidden="true"></span></span>
+                <span class="stat-label">Total Balance</span>
+              </div>
+              <p class="stat-value" id="statBalance">$0.00</p>
+              <p class="stat-foot" id="statBalanceFoot">Income minus expenses</p>
+            </article>
+            <article class="stat-card stat-income">
+              <div class="stat-top">
+                <span class="stat-icon"><span class="icon" data-icon="trending-up" aria-hidden="true"></span></span>
+                <span class="stat-label">Total Income</span>
+              </div>
+              <p class="stat-value" id="statIncome">$0.00</p>
+              <p class="stat-foot" id="statIncomeFoot">All recorded income</p>
+            </article>
+            <article class="stat-card stat-expense">
+              <div class="stat-top">
+                <span class="stat-icon"><span class="icon" data-icon="trending-down" aria-hidden="true"></span></span>
+                <span class="stat-label">Total Expenses</span>
+              </div>
+              <p class="stat-value" id="statExpense">$0.00</p>
+              <p class="stat-foot" id="statExpenseFoot">All recorded expenses</p>
+            </article>
+            <article class="stat-card stat-month">
+              <div class="stat-top">
+                <span class="stat-icon"><span class="icon" data-icon="calendar" aria-hidden="true"></span></span>
+                <span class="stat-label">This Month</span>
+              </div>
+              <p class="stat-value" id="statMonthExpense">$0.00</p>
+              <p class="stat-foot" id="statMonthFoot">No expenses this month yet</p>
+            </article>
+          </div>
+
+          <div class="grid-2">
+            <article class="panel">
+              <header class="panel-head">
+                <div>
+                  <h2>Monthly Expenses</h2>
+                  <p>Last 6 months, based on your records</p>
+                </div>
+                <span class="chip chip-expense">Expense</span>
+              </header>
+              <div class="chart-box" id="dashboardMonthlyChart"></div>
+            </article>
+
+            <article class="panel">
+              <header class="panel-head">
+                <div>
+                  <h2>Spending by Category</h2>
+                  <p id="breakdownPeriod">This month</p>
+                </div>
+                <span class="chip chip-neutral" id="breakdownTotal">$0.00</span>
+              </header>
+              <div class="breakdown-wrap">
+                <div class="donut-box" id="dashboardDonut"></div>
+                <div class="breakdown-list" id="dashboardBreakdown"></div>
+              </div>
+            </article>
+          </div>
+
+          <article class="panel">
+            <header class="panel-head">
+              <div>
+                <h2>Recent Transactions</h2>
+                <p>Your latest income and expenses</p>
+              </div>
+              <button class="link-btn" type="button" data-goto="expenses">View all expenses <span aria-hidden="true">→</span></button>
+            </header>
+            <div class="recent-list" id="recentList"></div>
+          </article>
+        </section>
+
+        <!-- ---------- Expenses ---------- -->
+        <section class="view" id="view-expenses">
+          <article class="panel">
+            <header class="panel-head with-actions">
+              <div>
+                <h2>All Expenses</h2>
+                <p id="expenseSummary">Track, search and organise every expense.</p>
+              </div>
+              <button class="btn btn-primary" type="button" id="addExpenseBtn">
+                <span class="icon" data-icon="plus" aria-hidden="true"></span><span>New expense</span>
+              </button>
+            </header>
+
+            <div class="filters">
+              <label class="search-field">
+                <span class="icon" data-icon="search" aria-hidden="true"></span>
+                <input type="search" id="expenseSearch" placeholder="Search title or description…" autocomplete="off" />
+              </label>
+              <label class="select-field">
+                <span class="sr-only">Filter by category</span>
+                <select id="expenseCategoryFilter"><option value="">All categories</option></select>
+              </label>
+              <label class="select-field">
+                <span class="sr-only">Filter by payment method</span>
+                <select id="expensePaymentFilter">
+                  <option value="">All methods</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Credit Card">Credit Card</option>
+                  <option value="Debit Card">Debit Card</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+              <label class="date-field"><span class="sr-only">From date</span><input type="date" id="expenseFrom" /></label>
+              <label class="date-field"><span class="sr-only">To date</span><input type="date" id="expenseTo" /></label>
+              <label class="select-field">
+                <span class="sr-only">Sort expenses</span>
+                <select id="expenseSort">
+                  <option value="date_desc">Newest first</option>
+                  <option value="date_asc">Oldest first</option>
+                  <option value="amount_desc">Amount: high to low</option>
+                  <option value="amount_asc">Amount: low to high</option>
+                  <option value="title_asc">Title: A to Z</option>
+                </select>
+              </label>
+              <button class="btn btn-quiet" type="button" id="expenseClearFilters">Clear filters</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Expense</th><th>Category</th><th>Payment</th><th>Date</th><th class="ta-right">Amount</th><th class="ta-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="expenseTableBody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="expenseEmpty" hidden>
+              <span class="empty-icon" data-icon="receipt" aria-hidden="true"></span>
+              <h3>No expenses found</h3>
+              <p id="expenseEmptyText">Add your first expense or adjust your filters.</p>
+              <button class="btn btn-primary" type="button" id="expenseEmptyAdd">Add an expense</button>
+            </div>
+            <footer class="table-foot"><span id="expenseResultCount">0 expenses</span><span id="expenseResultTotal"></span></footer>
+          </article>
+        </section>
+
+        <!-- ---------- Income ---------- -->
+        <section class="view" id="view-income">
+          <article class="panel">
+            <header class="panel-head with-actions">
+              <div>
+                <h2>Income History</h2>
+                <p id="incomeSummary">Every source of income in one place.</p>
+              </div>
+              <button class="btn btn-primary" type="button" id="addIncomeBtn">
+                <span class="icon" data-icon="plus" aria-hidden="true"></span><span>New income</span>
+              </button>
+            </header>
+
+            <div class="filters">
+              <label class="search-field">
+                <span class="icon" data-icon="search" aria-hidden="true"></span>
+                <input type="search" id="incomeSearch" placeholder="Search source or description…" autocomplete="off" />
+              </label>
+              <label class="date-field"><span class="sr-only">From date</span><input type="date" id="incomeFrom" /></label>
+              <label class="date-field"><span class="sr-only">To date</span><input type="date" id="incomeTo" /></label>
+              <label class="select-field">
+                <span class="sr-only">Sort income</span>
+                <select id="incomeSort">
+                  <option value="date_desc">Newest first</option>
+                  <option value="date_asc">Oldest first</option>
+                  <option value="amount_desc">Amount: high to low</option>
+                  <option value="amount_asc">Amount: low to high</option>
+                  <option value="source_asc">Source: A to Z</option>
+                </select>
+              </label>
+              <button class="btn btn-quiet" type="button" id="incomeClearFilters">Clear filters</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Source</th><th>Date</th><th>Description</th><th class="ta-right">Amount</th><th class="ta-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="incomeTableBody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="incomeEmpty" hidden>
+              <span class="empty-icon" data-icon="trending-up" aria-hidden="true"></span>
+              <h3>No income found</h3>
+              <p>Add your first income record or adjust your filters.</p>
+              <button class="btn btn-primary" type="button" id="incomeEmptyAdd">Add income</button>
+            </div>
+            <footer class="table-foot"><span id="incomeResultCount">0 records</span><span id="incomeResultTotal"></span></footer>
+          </article>
+        </section>
+
+        <!-- ---------- Categories ---------- -->
+        <section class="view" id="view-categories">
+          <div class="grid-2 grid-categories">
+            <article class="panel">
+              <header class="panel-head">
+                <div>
+                  <h2>Your Categories</h2>
+                  <p id="categorySummary">Used to organise your expenses.</p>
+                </div>
+              </header>
+              <div class="category-grid" id="categoryGrid"></div>
+            </article>
+
+            <article class="panel">
+              <header class="panel-head">
+                <div>
+                  <h2>Add a Category</h2>
+                  <p>Create a category that fits your spending.</p>
+                </div>
+              </header>
+              <form class="form-stack" id="addCategoryForm" novalidate>
+                <label class="form-field">
+                  <span>Category name</span>
+                  <input type="text" id="newCategoryName" maxlength="28" placeholder="e.g. Pets" required />
+                  <small class="field-error" id="newCategoryNameError"></small>
+                </label>
+                <label class="form-field">
+                  <span>Colour</span>
+                  <div class="color-row">
+                    <input type="color" id="newCategoryColor" value="#8b5cf6" />
+                    <span class="color-hint">Pick a colour for charts and labels.</span>
+                  </div>
+                </label>
+                <label class="form-field">
+                  <span>Type</span>
+                  <select id="newCategoryType">
+                    <option value="Expense" selected>Expense</option>
+                    <option value="Income">Income</option>
+                  </select>
+                </label>
+                <button class="btn btn-primary" type="submit">
+                  <span class="icon" data-icon="plus" aria-hidden="true"></span><span>Add category</span>
+                </button>
+              </form>
+              <div class="hint-box">
+                <span class="icon" data-icon="info" aria-hidden="true"></span>
+                <p>Deleting a category moves its expenses to <strong>Others</strong> so no records are lost. The <strong>Others</strong> category cannot be deleted.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ---------- Reports ---------- -->
+        <section class="view" id="view-reports">
+          <article class="panel">
+            <header class="panel-head with-actions">
+              <div>
+                <h2>Report Period</h2>
+                <p id="reportRangeLabel">Select a preset or choose your own dates.</p>
+              </div>
+              <div class="preset-row" id="reportPresets">
+                <button class="preset-btn is-active" type="button" data-preset="thisMonth">This month</button>
+                <button class="preset-btn" type="button" data-preset="lastMonth">Last month</button>
+                <button class="preset-btn" type="button" data-preset="last3">Last 3 months</button>
+                <button class="preset-btn" type="button" data-preset="thisYear">This year</button>
+                <button class="preset-btn" type="button" data-preset="all">All time</button>
+              </div>
+            </header>
+            <div class="report-filters">
+              <label class="form-field"><span>From</span><input type="date" id="reportFrom" /></label>
+              <label class="form-field"><span>To</span><input type="date" id="reportTo" /></label>
+              <button class="btn btn-primary" type="button" id="reportApply">Apply range</button>
+            </div>
+          </article>
+
+          <div class="stats-grid">
+            <article class="stat-card stat-income">
+              <div class="stat-top"><span class="stat-icon"><span class="icon" data-icon="trending-up" aria-hidden="true"></span></span><span class="stat-label">Income</span></div>
+              <p class="stat-value" id="reportIncome">$0.00</p>
+              <p class="stat-foot" id="reportIncomeFoot">In selected period</p>
+            </article>
+            <article class="stat-card stat-expense">
+              <div class="stat-top"><span class="stat-icon"><span class="icon" data-icon="trending-down" aria-hidden="true"></span></span><span class="stat-label">Expenses</span></div>
+              <p class="stat-value" id="reportExpense">$0.00</p>
+              <p class="stat-foot" id="reportExpenseFoot">In selected period</p>
+            </article>
+            <article class="stat-card stat-balance">
+              <div class="stat-top"><span class="stat-icon"><span class="icon" data-icon="piggy" aria-hidden="true"></span></span><span class="stat-label">Total Savings</span></div>
+              <p class="stat-value" id="reportSavings">$0.00</p>
+              <p class="stat-foot" id="reportSavingsFoot">Income minus expenses</p>
+            </article>
+            <article class="stat-card stat-month">
+              <div class="stat-top"><span class="stat-icon"><span class="icon" data-icon="percent" aria-hidden="true"></span></span><span class="stat-label">Savings Rate</span></div>
+              <p class="stat-value" id="reportRate">0%</p>
+              <p class="stat-foot" id="reportRateFoot">Of income kept</p>
+            </article>
+            <article class="stat-card stat-warn">
+              <div class="stat-top"><span class="stat-icon"><span class="icon" data-icon="award" aria-hidden="true"></span></span><span class="stat-label">Highest Category</span></div>
+              <p class="stat-value stat-value-sm" id="reportTopCategory">—</p>
+              <p class="stat-foot" id="reportTopCategoryFoot">No expenses in this period</p>
+            </article>
+          </div>
+
+          <div class="grid-2">
+            <article class="panel">
+              <header class="panel-head"><div><h2>Income vs Expenses</h2><p>Compared by month</p></div></header>
+              <div class="chart-box" id="reportMonthlyChart"></div>
+            </article>
+            <article class="panel">
+              <header class="panel-head"><div><h2>Category Breakdown</h2><p>Where your money went</p></div></header>
+              <div id="reportCategoryBars" class="bar-list"></div>
+            </article>
+          </div>
+
+          <div class="grid-2">
+            <article class="panel">
+              <header class="panel-head"><div><h2>Weekly Spending Trend</h2><p>Last 8 weeks across all records</p></div></header>
+              <div class="chart-box" id="reportWeeklyChart"></div>
+            </article>
+            <article class="panel">
+              <header class="panel-head"><div><h2>Monthly Trend</h2><p>Last 12 months across all records</p></div></header>
+              <div class="chart-box" id="reportMonthlyTrend"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ---------- Profile ---------- -->
+        <section class="view" id="view-profile">
+          <div class="grid-2 grid-profile">
+            <article class="panel profile-card">
+              <header class="panel-head">
+                <div>
+                  <h2>Profile Picture</h2>
+                  <p>JPG, PNG, WebP or GIF. Maximum 2 MB.</p>
+                </div>
+              </header>
+              <div class="profile-avatar-block">
+                <span class="profile-avatar" id="profileAvatarInitials">?</span>
+                <img class="profile-avatar profile-avatar-img" id="profileAvatar" alt="" hidden />
+                <div class="profile-avatar-actions">
+                  <input type="file" id="avatarInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+                  <button class="btn btn-ghost" type="button" id="changeAvatarBtn" hidden>
+                    <span class="icon" data-icon="camera" aria-hidden="true"></span><span>Change photo</span>
+                  </button>
+                  <p class="profile-avatar-hint" id="avatarHint">No photo uploaded yet.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel">
+              <header class="panel-head with-actions">
+                <div>
+                  <h2>Personal Information</h2>
+                  <p id="profileSummary">Your account details</p>
+                </div>
+                <div class="profile-header-actions">
+                  <button class="btn btn-primary" type="button" id="editProfileBtn">
+                    <span class="icon" data-icon="edit" aria-hidden="true"></span><span>Edit Profile</span>
+                  </button>
+                  <button class="btn btn-primary" type="button" id="saveProfileBtn" hidden>Save Changes</button>
+                  <button class="btn btn-ghost" type="button" id="cancelProfileBtn" hidden>Cancel</button>
+                </div>
+              </header>
+
+              <p class="profile-status" id="profileStatus" role="status" hidden></p>
+
+              <dl class="profile-details" id="profileDetails">
+                <div class="profile-detail"><dt>Full name</dt><dd id="profileFullName">—</dd></div>
+                <div class="profile-detail"><dt>Email address</dt><dd id="profileEmail">—</dd></div>
+                <div class="profile-detail"><dt>Phone number</dt><dd id="profilePhone">Not set</dd></div>
+                <div class="profile-detail"><dt>Date of birth</dt><dd id="profileDob">Not set</dd></div>
+                <div class="profile-detail"><dt>Gender</dt><dd id="profileGender">Not set</dd></div>
+                <div class="profile-detail"><dt>Account created</dt><dd id="profileCreatedAt">—</dd></div>
+              </dl>
+
+              <form class="profile-form" id="profileForm" novalidate hidden>
+                <div class="form-grid">
+                  <label class="form-field">
+                    <span>Full name</span>
+                    <input type="text" id="profileFullNameInput" maxlength="60" autocomplete="name" required />
+                    <small class="field-error" data-error-for="profileFullNameInput"></small>
+                  </label>
+                  <label class="form-field">
+                    <span>Email address (read-only)</span>
+                    <input type="email" id="profileEmailInput" readonly />
+                    <small class="field-error"></small>
+                  </label>
+                  <label class="form-field">
+                    <span>Phone number</span>
+                    <input type="tel" id="profilePhoneInput" maxlength="20" autocomplete="tel" placeholder="+1 555 123 4567" />
+                    <small class="field-error" data-error-for="profilePhoneInput"></small>
+                  </label>
+                  <label class="form-field">
+                    <span>Date of birth</span>
+                    <input type="date" id="profileDobInput" />
+                    <small class="field-error" data-error-for="profileDobInput"></small>
+                  </label>
+                  <label class="form-field">
+                    <span>Gender</span>
+                    <select id="profileGenderInput">
+                      <option value="">Select an option</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                      <option value="Prefer not to say">Prefer not to say</option>
+                    </select>
+                    <small class="field-error" data-error-for="profileGenderInput"></small>
+                  </label>
+                </div>
+              </form>
+            </article>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Full-screen loading state for authentication and database reads -->
+  <div class="loading-overlay" id="loadingOverlay" hidden>
+    <div class="loading-card">
+      <span class="spinner" aria-hidden="true"></span>
+      <p id="loadingText">Loading…</p>
+    </div>
+  </div>
+
+  <!-- Modal root (filled by js/app.js) -->
+  <div class="modal-root" id="modalRoot" hidden>
+    <div class="modal-backdrop" data-modal-close></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-head">
+        <div><h2 id="modalTitle">Title</h2><p id="modalSubtitle"></p></div>
+        <button class="icon-btn" type="button" data-modal-close aria-label="Close dialog">
+          <span class="icon" data-icon="close" aria-hidden="true"></span>
+        </button>
+      </header>
+      <form id="modalForm" class="modal-form" novalidate>
+        <div class="modal-body" id="modalBody"></div>
+        <footer class="modal-foot">
+          <button class="btn btn-ghost" type="button" data-modal-close id="modalCancel">Cancel</button>
+          <button class="btn btn-primary" type="submit" id="modalSubmit">Save</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Configuration and the Supabase client must load before the app modules -->
+  <script src="js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/database.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/categories.js"></script>
+  <script src="js/expenses.js"></script>
+  <script src="js/income.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/reports.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
