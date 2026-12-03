@@ -12,9 +12,13 @@ window.FINORA_CONFIG = {
   supabaseUrl: "https://giaidnijhzafsgtvhztj.supabase.co",
   supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdpYWlkbmlqaHphZnNndHZoenRqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1OTgyNzEsImV4cCI6MjEwODE3NDI3MX0.DWVZ_Ewf25MZyUNnmhn_QsC0MKpdQzEs6SbMn43bUR4",
 
-  /* Optional: explicit OAuth / password-reset redirect URL.
-     Leave empty to use the current page address automatically. */
-  redirectTo: ""
+  /* Optional: explicit auth redirect URL. Leave empty to use the
+     current page address automatically (recommended).
+     When the app is served from GitHub Pages, this URL is used for
+     email-confirmation and password-reset links. Localhost keeps
+     using its own address so local development still works. */
+  redirectTo: "",
+  productionRedirectTo: "https://karan-jadhav01.github.io/ExpenseTracker/"
 };
 
 window.FINORA_CONFIG.isConfigured = function () {

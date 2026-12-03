@@ -17,7 +17,7 @@
       } catch (error) { /* storage or matchMedia unavailable; CSS defaults to light */ }
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261206" />
 </head>
 <body>
   <!-- ===================== Authentication screen ===================== -->
@@ -66,7 +66,12 @@
           </label>
           <label class="form-field">
             <span>Password</span>
-            <input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Your password" required />
+            <span class="password-field">
+              <input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Your password" required />
+              <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="loginPassword" data-password-toggle>
+                <span class="icon" data-icon="eye" aria-hidden="true"></span>
+              </button>
+            </span>
             <small class="field-error" data-error-for="loginPassword"></small>
           </label>
           <button class="link-btn auth-forgot" type="button" data-auth-tab="forgot">Forgot password?</button>
@@ -91,12 +96,22 @@
           </label>
           <label class="form-field">
             <span>Password</span>
-            <input type="password" id="registerPassword" name="password" autocomplete="new-password" placeholder="At least 8 characters" required />
+            <span class="password-field">
+              <input type="password" id="registerPassword" name="password" autocomplete="new-password" placeholder="At least 8 characters" required />
+              <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="registerPassword" data-password-toggle>
+                <span class="icon" data-icon="eye" aria-hidden="true"></span>
+              </button>
+            </span>
             <small class="field-error" data-error-for="registerPassword"></small>
           </label>
           <label class="form-field">
             <span>Confirm password</span>
-            <input type="password" id="registerConfirm" name="confirmPassword" autocomplete="new-password" placeholder="Repeat your password" required />
+            <span class="password-field">
+              <input type="password" id="registerConfirm" name="confirmPassword" autocomplete="new-password" placeholder="Repeat your password" required />
+              <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" aria-controls="registerConfirm" data-password-toggle>
+                <span class="icon" data-icon="eye" aria-hidden="true"></span>
+              </button>
+            </span>
             <small class="field-error" data-error-for="registerConfirm"></small>
           </label>
           <button class="btn btn-primary auth-submit" type="submit">Create account</button>
@@ -146,6 +161,9 @@
       <div class="brand">
         <span class="brand-mark" data-icon="wallet" aria-hidden="true"></span>
         <span class="brand-name">finora<span>.</span></span>
+        <button class="icon-btn sidebar-close" type="button" id="sidebarCloseBtn" aria-label="Close navigation">
+          <span class="icon" data-icon="close" aria-hidden="true"></span>
+        </button>
       </div>
 
       <nav class="side-nav">
@@ -675,12 +693,12 @@
   <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
 
   <!-- Configuration and the Supabase client must load before the app modules -->
-  <script src="js/config.js"></script>
+  <script src="js/config.js?v=20261205"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script src="js/utils.js"></script>
+  <script src="js/utils.js?v=20261206"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/database.js"></script>
-  <script src="js/auth.js"></script>
+  <script src="js/auth.js?v=20261206"></script>
   <script src="js/charts.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/categories.js"></script>

@@ -16,9 +16,21 @@
   let signingIn = false;
   let recoveryMode = false;
 
+  const LOCAL_HOSTS = /^(localhost|127\.0\.0\.1|\[::1\])$/i;
+
   function redirectUrl() {
-    const configured = (window.FINORA_CONFIG || {}).redirectTo;
-    return configured || window.location.href.split("#")[0];
+    const config = window.FINORA_CONFIG || {};
+    const configured = String(config.redirectTo || "").trim();
+    if (configured) return configured;
+
+    /* GitHub Pages deployments use the canonical production URL so auth
+       emails never fall back to a localhost address. Local development
+       keeps the address it was opened from. */
+    const production = String(config.productionRedirectTo || "").trim();
+    const isGitHubPages = /\.github\.io$/i.test(window.location.hostname);
+    if (production && (isGitHubPages || window.location.protocol === "file:")) return production;
+
+    return window.location.href.split("#")[0];
   }
 
   function showMessage(id, message, kind) {
@@ -175,7 +187,28 @@
     if (location.hash !== "#login") history.replaceState(null, "", "#login");
   }
 
+  function initPasswordToggles() {
+    document.querySelectorAll("[data-password-toggle]").forEach(function (button) {
+      const input = document.getElementById(button.getAttribute("aria-controls"));
+      if (!input) return;
+      button.addEventListener("click", function (event) {
+        event.preventDefault();
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        button.setAttribute("aria-pressed", String(show));
+        button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        const icon = button.querySelector("[data-icon]");
+        if (icon) {
+          icon.dataset.icon = show ? "eye-off" : "eye";
+          icon.removeAttribute("data-icon-hydrated");
+          U.hydrateIcons(button);
+        }
+      });
+    });
+  }
+
   function wireForms() {
+    initPasswordToggles();
     document.addEventListener("click", function (event) {
       const tab = event.target.closest("[data-auth-tab]");
       if (tab) showAuth(tab.dataset.authTab);

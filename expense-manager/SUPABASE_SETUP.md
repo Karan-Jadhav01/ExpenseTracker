@@ -49,11 +49,12 @@ Open [`js/config.js`](js/config.js) and replace the two placeholders:
 window.FINORA_CONFIG = {
   supabaseUrl: "https://YOUR_PROJECT.supabase.co",
   supabaseAnonKey: "eyJhbGciOi...your-anon-key...",
-  redirectTo: ""
+  redirectTo: "",
+  productionRedirectTo: "https://karan-jadhav01.github.io/ExpenseTracker/"
 };
 ```
 
-`redirectTo` is optional. Leave it empty to use the current page address for password-reset links.
+`redirectTo` is optional. Leave it empty to use the current page address; `productionRedirectTo` is used automatically on GitHub Pages so auth emails point at the deployed app. Localhost keeps using its own address.
 
 ---
 
@@ -61,13 +62,20 @@ window.FINORA_CONFIG = {
 
 In Supabase: **Authentication → URL Configuration**.
 
-- **Site URL**: the address where you open the app, e.g. `http://localhost:8000`
-- **Redirect URLs**: add the same address, plus the exact page used for resets, e.g.
+- **Site URL**: the production address of the deployed app, e.g. `https://karan-jadhav01.github.io/ExpenseTracker/`
+- **Redirect URLs**: add both the production app and your local development addresses:
 
 ```
+https://karan-jadhav01.github.io/ExpenseTracker/
+https://karan-jadhav01.github.io/ExpenseTracker/index.html
 http://localhost:8000
+http://localhost:8000/
 http://localhost:8000/index.html
 ```
+
+You can also add wildcard entries such as `https://karan-jadhav01.github.io/ExpenseTracker/**` and `http://localhost:8000/**`.
+
+Email confirmation links use the `emailRedirectTo` value sent by the app. If that URL is not in **Redirect URLs**, Supabase falls back to **Site URL** — which is why an outdated localhost Site URL sends confirmation links to `http://localhost:8000`. Keep the default **Confirm signup** template using `{{ .ConfirmationURL }}` so the redirect is included.
 
 If you test from `file://`, browsers and Supabase handle auth redirects inconsistently. **Use a local static server** for testing:
 

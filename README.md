@@ -15,7 +15,7 @@ No framework, no build step and no custom backend.
 
 **[Open Finora on GitHub Pages](https://karan-jadhav01.github.io/ExpenseTracker/)**
 
-> Add `https://karan-jadhav01.github.io/ExpenseTracker/` to your Supabase Auth redirect URLs when using the hosted version.
+> Set the Supabase Auth **Site URL** to `https://karan-jadhav01.github.io/ExpenseTracker/` and add it to **Redirect URLs** (keep the localhost URLs for local development) when using the hosted version.
 
 ## Overview
 

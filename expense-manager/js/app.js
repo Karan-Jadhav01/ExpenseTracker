@@ -6,6 +6,8 @@
 
   const U = App.Utils;
   const Store = App.Storage;
+  const SIDEBAR_MOBILE = window.matchMedia("(max-width: 800px)");
+  const SIDEBAR_KEY = "finora.sidebar.v1";
 
   const PAGES = {
     dashboard: { title: "Dashboard", subtitle: "A clear view of where your money goes." },
@@ -224,7 +226,7 @@
     U.setText("pageSubtitle", name === "dashboard" && userName
       ? "Welcome back, " + userName + ". Here's your money at a glance."
       : PAGES[name].subtitle);
-    closeSidebar();
+    if (SIDEBAR_MOBILE.matches) closeMobileSidebar();
     window.scrollTo({ top: 0, behavior: "auto" });
 
     if (updateHash !== false && location.hash !== "#" + name) {
@@ -232,13 +234,93 @@
     }
   }
 
-  function closeSidebar() {
+  function sidebarPreference() {
+    try { return localStorage.getItem(SIDEBAR_KEY) !== "closed"; } catch (error) { return true; }
+  }
+
+  function rememberSidebarPreference(open) {
+    try { localStorage.setItem(SIDEBAR_KEY, open ? "open" : "closed"); } catch (error) { /* private mode */ }
+  }
+
+  function setSidebarA11y(open) {
+    const sidebar = document.getElementById("sidebar");
+    const menuButton = document.getElementById("menuBtn");
+    if (sidebar) {
+      if (open) {
+        sidebar.removeAttribute("inert");
+        sidebar.removeAttribute("aria-hidden");
+      } else {
+        sidebar.setAttribute("inert", "");
+        sidebar.setAttribute("aria-hidden", "true");
+      }
+    }
+    if (menuButton) {
+      menuButton.setAttribute("aria-expanded", String(open));
+      menuButton.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+    }
+  }
+
+  function setDesktopSidebarOpen(open, remember) {
+    const shell = document.getElementById("appShell");
+    const sidebar = document.getElementById("sidebar");
+    const menuButton = document.getElementById("menuBtn");
+    if (!shell) return;
+    if (!open && sidebar && sidebar.contains(document.activeElement) && menuButton) {
+      menuButton.focus();
+    }
+    shell.classList.toggle("sidebar-collapsed", !open);
+    setSidebarA11y(open);
+    if (remember) rememberSidebarPreference(open);
+  }
+
+  function openMobileSidebar() {
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("sidebarOverlay");
+    if (!sidebar) return;
+    sidebar.classList.add("is-open");
+    if (overlay) overlay.hidden = false;
+    document.body.classList.add("has-sidebar");
+    setSidebarA11y(true);
+    const target = sidebar.querySelector(".nav-item.is-active") || sidebar.querySelector(".nav-item");
+    if (target) target.focus();
+  }
+
+  function closeMobileSidebar() {
     const sidebar = document.getElementById("sidebar");
     const overlay = document.getElementById("sidebarOverlay");
     const menuButton = document.getElementById("menuBtn");
+    const hadFocus = sidebar ? sidebar.contains(document.activeElement) : false;
     if (sidebar) sidebar.classList.remove("is-open");
     if (overlay) overlay.hidden = true;
-    if (menuButton) menuButton.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("has-sidebar");
+    setSidebarA11y(false);
+    if (hadFocus && menuButton) menuButton.focus();
+  }
+
+  function closeSidebar() {
+    if (SIDEBAR_MOBILE.matches) {
+      closeMobileSidebar();
+      return;
+    }
+    const shell = document.getElementById("appShell");
+    if (shell && !shell.classList.contains("sidebar-collapsed")) setDesktopSidebarOpen(false, true);
+  }
+
+  /* Applies the right sidebar mode after boot and when crossing the breakpoint. */
+  function syncSidebar() {
+    const shell = document.getElementById("appShell");
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("sidebarOverlay");
+    if (!shell || !sidebar) return;
+    sidebar.classList.remove("is-open");
+    if (overlay) overlay.hidden = true;
+    document.body.classList.remove("has-sidebar");
+    if (SIDEBAR_MOBILE.matches) {
+      shell.classList.remove("sidebar-collapsed");
+      setSidebarA11y(false);
+    } else {
+      setDesktopSidebarOpen(sidebarPreference(), false);
+    }
   }
 
   function initNavigation() {
@@ -251,16 +333,31 @@
 
     const menuButton = document.getElementById("menuBtn");
     const overlay = document.getElementById("sidebarOverlay");
+    const closeButton = document.getElementById("sidebarCloseBtn");
+
     if (menuButton) {
       menuButton.addEventListener("click", function () {
-        const sidebar = document.getElementById("sidebar");
-        const willOpen = !sidebar.classList.contains("is-open");
-        sidebar.classList.toggle("is-open", willOpen);
-        if (overlay) overlay.hidden = !willOpen;
-        menuButton.setAttribute("aria-expanded", String(willOpen));
+        const shell = document.getElementById("appShell");
+        if (SIDEBAR_MOBILE.matches) {
+          const sidebar = document.getElementById("sidebar");
+          if (sidebar.classList.contains("is-open")) closeMobileSidebar();
+          else openMobileSidebar();
+        } else {
+          setDesktopSidebarOpen(shell.classList.contains("sidebar-collapsed"), true);
+        }
       });
     }
-    if (overlay) overlay.addEventListener("click", closeSidebar);
+    if (overlay) overlay.addEventListener("click", closeMobileSidebar);
+    if (closeButton) {
+      closeButton.addEventListener("click", function () {
+        if (SIDEBAR_MOBILE.matches) closeMobileSidebar();
+        else setDesktopSidebarOpen(false, true);
+      });
+    }
+
+    syncSidebar();
+    if (SIDEBAR_MOBILE.addEventListener) SIDEBAR_MOBILE.addEventListener("change", syncSidebar);
+    else if (SIDEBAR_MOBILE.addListener) SIDEBAR_MOBILE.addListener(syncSidebar);
 
     window.addEventListener("hashchange", function () {
       const name = location.hash.replace("#", "");
