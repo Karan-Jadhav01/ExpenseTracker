@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write
   contents: read
   pages: write
   id-token: write
@@ -15,28 +16,78 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      # A re-run of an earlier attempt can leave an old `github-pages` artifact
+      # in the same workflow run. Remove it so the fresh upload never collides.
+      - name: Remove stale Pages artifacts
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: context.runId,
+              per_page: 100,
+            });
+            for (const artifact of data.artifacts) {
+              if (artifact.name === 'github-pages' || artifact.name.startsWith('github-pages-')) {
+                await github.rest.actions.deleteArtifact({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  artifact_id: artifact.id,
+                });
+                core.info(`Deleted stale artifact ${artifact.name} (${artifact.id}).`);
+              }
+            }
+
+      - name: Upload app
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: expense-manager
+
   deploy:
+    needs: build
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload app
-        uses: actions/upload-pages-artifact@v3
+      # The upload API can take a few seconds to make a new artifact visible.
+      # deploy-pages does not retry that lookup, so wait for it explicitly.
+      - name: Wait for Pages artifact
+        uses: actions/github-script@v9
         with:
-          path: expense-manager
-          # Unique per attempt so re-running a failed deployment does not
-          # leave two artifacts with the same name in one workflow run.
-          name: github-pages-${{ github.run_attempt }}
+          script: |
+            const name = 'github-pages';
+            const maxAttempts = 24;
+
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+              const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: context.runId,
+                per_page: 100,
+              });
+
+              if (data.artifacts.some((artifact) => artifact.name === name)) {
+                core.info(`Artifact "${name}" is available (attempt ${attempt}/${maxAttempts}).`);
+                return;
+              }
+
+              core.info(`Artifact "${name}" is not visible yet (attempt ${attempt}/${maxAttempts}); waiting 5s.`);
+              await new Promise((resolve) => setTimeout(resolve, 5000));
+            }
+
+            core.setFailed(`Artifact "${name}" was not visible after ${maxAttempts * 5} seconds.`);
 
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v4
-        with:
-          artifact_name: github-pages-${{ github.run_attempt }}
+        uses: actions/deploy-pages@v5
