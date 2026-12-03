@@ -6,8 +6,7 @@
 
   const U = App.Utils;
   const Store = App.Storage;
-  const SIDEBAR_MOBILE = window.matchMedia("(max-width: 800px)");
-  const SIDEBAR_KEY = "finora.sidebar.v1";
+  const SIDEBAR_MOBILE = window.matchMedia("(max-width: 1024px)");
 
   const PAGES = {
     dashboard: { title: "Dashboard", subtitle: "A clear view of where your money goes." },
@@ -234,14 +233,6 @@
     }
   }
 
-  function sidebarPreference() {
-    try { return localStorage.getItem(SIDEBAR_KEY) !== "closed"; } catch (error) { return true; }
-  }
-
-  function rememberSidebarPreference(open) {
-    try { localStorage.setItem(SIDEBAR_KEY, open ? "open" : "closed"); } catch (error) { /* private mode */ }
-  }
-
   function setSidebarA11y(open) {
     const sidebar = document.getElementById("sidebar");
     const menuButton = document.getElementById("menuBtn");
@@ -260,7 +251,7 @@
     }
   }
 
-  function setDesktopSidebarOpen(open, remember) {
+  function setDesktopSidebarOpen(open) {
     const shell = document.getElementById("appShell");
     const sidebar = document.getElementById("sidebar");
     const menuButton = document.getElementById("menuBtn");
@@ -270,7 +261,6 @@
     }
     shell.classList.toggle("sidebar-collapsed", !open);
     setSidebarA11y(open);
-    if (remember) rememberSidebarPreference(open);
   }
 
   function openMobileSidebar() {
@@ -303,7 +293,7 @@
       return;
     }
     const shell = document.getElementById("appShell");
-    if (shell && !shell.classList.contains("sidebar-collapsed")) setDesktopSidebarOpen(false, true);
+    if (shell && !shell.classList.contains("sidebar-collapsed")) setDesktopSidebarOpen(false);
   }
 
   /* Applies the right sidebar mode after boot and when crossing the breakpoint. */
@@ -319,7 +309,8 @@
       shell.classList.remove("sidebar-collapsed");
       setSidebarA11y(false);
     } else {
-      setDesktopSidebarOpen(sidebarPreference(), false);
+      /* Start closed on every load; opening is always an explicit action. */
+      setDesktopSidebarOpen(false);
     }
   }
 
@@ -343,15 +334,19 @@
           if (sidebar.classList.contains("is-open")) closeMobileSidebar();
           else openMobileSidebar();
         } else {
-          setDesktopSidebarOpen(shell.classList.contains("sidebar-collapsed"), true);
+          setDesktopSidebarOpen(shell.classList.contains("sidebar-collapsed"));
         }
       });
     }
-    if (overlay) overlay.addEventListener("click", closeMobileSidebar);
+    if (overlay) {
+      overlay.addEventListener("click", function () {
+        if (SIDEBAR_MOBILE.matches) closeMobileSidebar();
+      });
+    }
     if (closeButton) {
       closeButton.addEventListener("click", function () {
         if (SIDEBAR_MOBILE.matches) closeMobileSidebar();
-        else setDesktopSidebarOpen(false, true);
+        else setDesktopSidebarOpen(false);
       });
     }
 
